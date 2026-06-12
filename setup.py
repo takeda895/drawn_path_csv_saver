@@ -24,7 +24,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'path_csv_saver = drawn_path_csv_saver.path_csv_saver:main'
+            'path_csv_saver = drawn_path_csv_saver.path_csv_saver:main',
+            'send_drawn_path_client = drawn_path_csv_saver.send_drawn_path_client:main'
         ],
     },
 )
