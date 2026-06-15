@@ -67,7 +67,7 @@ class SendDrawnPathClient(Node):
         )
 
         goal_msg = SendPath.Goal()
-        goal_msg.path = path_msg
+        goal_msg.path = self.sanitize_path(path_msg)
 
         self.get_logger().info('Sending Path to action server...')
 
@@ -114,7 +114,40 @@ class SendDrawnPathClient(Node):
             self.get_logger().error(
                 "Goal was aborted"
             )
+    def sanitize_path(self, path_msg):
+        now = self.get_clock().now().to_msg()
 
+        if path_msg.header.frame_id == "":
+            path_msg.header.frame_id = "map"
+        path_msg.header.stamp = now
+
+        poses = path_msg.poses
+
+        for i, pose in enumerate(poses):
+            pose.header.frame_id = path_msg.header.frame_id
+            pose.header.stamp = now
+
+            q = pose.pose.orientation
+            norm = q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w
+
+            if norm < 1e-6:
+                if i < len(poses) - 1:
+                    dx = poses[i+1].pose.position.x - pose.pose.position.x
+                    dy = poses[i+1].pose.position.y - pose.pose.position.y
+                elif i > 0:
+                    dx = pose.pose.position.x - poses[i-1].pose.position.x
+                    dy = pose.pose.position.y - poses[i-1].pose.position.y
+                else:
+                    dx, dy = 1.0, 0.0
+
+                yaw = math.atan2(dy, dx)
+                qx, qy, qz, qw = quaternion_from_euler(0.0, 0.0, yaw)
+                q.x = qx
+                q.y = qy
+                q.z = qz
+                q.w = qw
+
+        return path_msg
 
 def main(args=None):
     rclpy.init(args=args)
